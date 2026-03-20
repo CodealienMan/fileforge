@@ -1,0 +1,1131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件处理工作台</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="background"></div>
+<main class="container">
+    <section class="card">
+        <div class="card-header">
+            <h1>文件处理工作台</h1>
+            <p class="subtitle">更快上手：先选分类，再搜功能，拖拽上传即可处理。</p>
+        </div>
+
+        <div class="card-scroll" id="card-scroll">
+
+        {% if error %}
+        <div class="alert">{{ error }}</div>
+        {% endif %}
+
+        <div class="top-toolbar">
+            <div class="tab-group">
+                <button type="button" class="tab-btn is-active" data-tab-target="basic">常用转换</button>
+                <button type="button" class="tab-btn" data-tab-target="pdf">PDF 高级</button>
+                <button type="button" class="tab-btn" data-tab-target="image">图片与 OCR</button>
+                <button type="button" class="tab-btn" data-tab-target="all">显示全部</button>
+            </div>
+            <div class="toolbar-search">
+                <input type="text" id="panel-search" placeholder="搜索功能（支持模糊），比如：压缩 / OCR / 水印 / 批量">
+            </div>
+            <div class="quick-overview">
+                <div class="quick-overview-head">
+                    <strong>功能总览</strong>
+                    <span id="overview-count"></span>
+                </div>
+                <div class="overview-list" id="overview-list"></div>
+            </div>
+        </div>
+
+        <div class="favorites-box" id="favorites-box" style="display:none;">
+            <div class="favorites-head">
+                <strong>我的常用</strong>
+                <span>最多收藏 3 个</span>
+            </div>
+            <div class="favorites-list" id="favorites-list"></div>
+        </div>
+
+        <div class="history-top">
+            <div class="history-top-head">
+                <strong>最近处理记录</strong>
+                <span>最新结果直接下载</span>
+            </div>
+            <div class="history-card">
+                {% if history %}
+                <div class="history-table-wrap">
+                    <table class="history-table">
+                        <thead>
+                        <tr>
+                            <th>时间</th>
+                            <th>操作</th>
+                            <th>文件</th>
+                            <th>大小</th>
+                            <th>下载</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for item in history %}
+                        <tr>
+                            <td>{{ item.created_at }}</td>
+                            <td>{{ item.operation }}</td>
+                            <td class="history-filename">{{ item.filename }}</td>
+                            <td>{{ '%.2f KB'|format(item.size_kb) }}</td>
+                            <td>
+                                {% if item.available %}
+                                <a class="history-download" href="/download/{{ item.filename }}">下载</a>
+                                {% else %}
+                                <span class="history-missing">已清理</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="history-empty">还没有处理记录，先转换一个文件试试。</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="quick-start-box">
+            <div class="quick-start-head">
+                <strong>快速开始</strong>
+                <span>先用常用入口，完整功能在下方分组中。</span>
+            </div>
+            <div class="quick-start-grid">
+                <div class="quick-start-group">
+                    <div class="quick-start-title">最近使用</div>
+                    <div class="quick-chip-list" id="recent-actions-list"></div>
+                </div>
+                <div class="quick-start-group">
+                    <div class="quick-start-title">推荐功能</div>
+                    <div class="quick-chip-list" id="recommended-actions-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <section class="section-block" data-tab="basic">
+            <button type="button" class="section-accordion" data-section-toggle>
+                <span class="section-title-main">
+                    <span class="section-title-text">常用转换</span>
+                    <span class="section-count" data-section-count></span>
+                </span>
+                <span class="section-arrow">▾</span>
+            </button>
+            <div class="section-body">
+            <div class="grid">
+                <form class="panel" action="/convert/word-to-pdf" method="post" enctype="multipart/form-data">
+                    <h2>Word -> PDF</h2>
+                    <p>支持 .doc / .docx</p>
+                    <input type="file" name="file" accept=".doc,.docx" required data-placeholder="选择 Word 文件（.doc / .docx）">
+                    <div class="actions">
+                        <button type="submit">转换并下载 PDF</button>
+                        <button type="reset" class="button-secondary">重置</button>
+                    </div>
+                </form>
+
+                <form class="panel" action="/convert/pdf-to-word" method="post" enctype="multipart/form-data">
+                    <h2>PDF -> Word</h2>
+                    <p>支持 .pdf</p>
+                    <input type="file" name="file" accept=".pdf" required data-placeholder="选择 PDF 文件（.pdf）">
+                    <div class="actions">
+                        <button type="submit">转换并下载 DOCX</button>
+                        <button type="reset" class="button-secondary">重置</button>
+                    </div>
+                </form>
+
+                <form class="panel" action="/convert/pdf-merge" method="post" enctype="multipart/form-data">
+                    <h2>PDF 合并</h2>
+                    <p>按选择顺序合并，至少 2 个 PDF</p>
+                    <input type="file" name="files" accept=".pdf" multiple required data-placeholder="选择多个 PDF（至少 2 个）">
+                    <div class="actions">
+                        <button type="submit">合并并下载 PDF</button>
+                        <button type="reset" class="button-secondary">重置</button>
+                    </div>
+                </form>
+
+                <form class="panel" action="/convert/pdf-split" method="post" enctype="multipart/form-data">
+                    <h2>PDF 拆分</h2>
+                    <p>按页码范围拆分，结果打包 ZIP</p>
+                    <input type="file" name="file" accept=".pdf" required data-placeholder="选择待拆分 PDF">
+                    <input type="text" name="ranges" placeholder="例如：1-3,5,8-10" required>
+                    <div class="actions">
+                        <button type="submit">拆分并下载 ZIP</button>
+                        <button type="reset" class="button-secondary">重置</button>
+                    </div>
+                </form>
+
+                <form class="panel" action="/convert/pdf-compress" method="post" enctype="multipart/form-data">
+                    <h2>PDF 压缩</h2>
+                    <p>压缩体积（高质量/中等/小体积）</p>
+                    <input type="file" name="file" accept=".pdf" required data-placeholder="选择待压缩 PDF">
+                    <select name="level">
+                        <option value="high">高质量（体积较大）</option>
+                        <option value="medium" selected>中等压缩（推荐）</option>
+                        <option value="low">小体积（清晰度较低）</option>
+                    </select>
+                    <div class="actions">
+                        <button type="submit">压缩并下载 PDF</button>
+                        <button type="reset" class="button-secondary">重置</button>
+                    </div>
+                </form>
+
+                <form class="panel" action="/convert/batch" method="post" enctype="multipart/form-data">
+                    <h2>批量处理</h2>
+                    <p>批量结果统一 ZIP 下载</p>
+                    <input type="file" name="files" multiple required data-placeholder="选择多个文件进行批量处理">
+                    <select name="action" id="batch-action">
+                        <option value="word_to_pdf">批量 Word -> PDF</option>
+                        <option value="pdf_to_word">批量 PDF -> Word</option>
+                        <option value="pdf_compress">批量 PDF 压缩</option>
+                    </select>
+                    <select name="compress_level" id="batch-level">
+                        <option value="high">压缩级别：高质量</option>
+                        <option value="medium" selected>压缩级别：中等（推荐）</option>
+                        <option value="low">压缩级别：小体积</option>
+                    </select>
+                    <div class="actions">
+                        <button type="submit">批量处理并下载 ZIP</button>
+                        <button type="reset" class="button-secondary">重置</button>
+                    </div>
+                </form>
+            </div>
+            </div>
+        </section>
+
+        <section class="section-block" data-tab="pdf" style="display:none;">
+            <button type="button" class="section-accordion" data-section-toggle>
+                <span class="section-title-main">
+                    <span class="section-title-text">PDF 高级</span>
+                    <span class="section-count" data-section-count></span>
+                </span>
+                <span class="section-arrow">▾</span>
+            </button>
+            <div class="section-body">
+            <div class="grid">
+                <form class="panel" action="/convert/pdf-watermark" method="post" enctype="multipart/form-data">
+                    <h2>PDF 水印</h2>
+                    <p>文字/图片至少填一项</p>
+                    <input type="file" name="file" accept=".pdf" required data-placeholder="选择 PDF 文件">
+                    <input type="text" name="watermark_text" placeholder="文字水印（可选）">
+                    <input type="file" name="watermark_image" accept="image/*" data-placeholder="图片水印（可选）">
+                    <input type="number" name="opacity" value="0.2" min="0.1" max="1" step="0.1" placeholder="透明度 0.1 - 1.0">
+                    <div class="actions">
+                        <button type="submit">加水印并下载</button>
+                        <button type="reset" class="button-secondary">重置</button>
+                    </div>
+                </form>
+
+                <form class="panel" action="/convert/pdf-pages" method="post" enctype="multipart/form-data">
+                    <h2>页面处理</h2>
+                    <p>旋转页面 / 删除指定页码</p>
+                    <input type="file" name="file" accept=".pdf" required data-placeholder="选择 PDF 文件">
+                    <select name="rotate">
+                        <option value="0" selected>不旋转</option>
+                        <option value="90">顺时针 90°</option>
+                        <option value="180">旋转 180°</option>
+                        <option value="270">顺时针 270°</option>
+                    </select>
+                    <input type="text" name="delete_ranges" placeholder="删除页码（可选），如：2,4-6">
+                    <div class="actions">
+                        <button type="submit">处理并下载</button>
+                        <button type="reset" class="button-secondary">重置</button>
+                    </div>
+                </form>
+
+                <form class="panel" action="/convert/pdf-encrypt" method="post" enctype="multipart/form-data">
+                    <h2>PDF 加密</h2>
+                    <p>给 PDF 设置打开密码</p>
+                    <input type="file" name="file" accept=".pdf" required data-placeholder="选择 PDF 文件">
+                    <input type="password" name="password" placeholder="输入加密密码" required maxlength="1024">
+                    <div class="actions">
+                        <button type="submit">加密并下载</button>
+                        <button type="reset" class="button-secondary">重置</button>
+                    </div>
+                </form>
+
+                <form class="panel" action="/convert/pdf-decrypt" method="post" enctype="multipart/form-data">
+                    <h2>PDF 解密</h2>
+                    <p>输入密码移除加密</p>
+                    <input type="file" name="file" accept=".pdf" required data-placeholder="选择加密 PDF">
+                    <input type="password" name="password" placeholder="输入解密密码" required maxlength="1024">
+                    <div class="actions">
+                        <button type="submit">解密并下载</button>
+                        <button type="reset" class="button-secondary">重置</button>
+                    </div>
+                </form>
+            </div>
+            </div>
+        </section>
+
+        <section class="section-block" data-tab="image" style="display:none;">
+            <button type="button" class="section-accordion" data-section-toggle>
+                <span class="section-title-main">
+                    <span class="section-title-text">图片与 OCR</span>
+                    <span class="section-count" data-section-count></span>
+                </span>
+                <span class="section-arrow">▾</span>
+            </button>
+            <div class="section-body">
+            <div class="grid">
+                <form class="panel" action="/convert/image-to-pdf" method="post" enctype="multipart/form-data">
+                    <h2>图片 -> PDF</h2>
+                    <p>支持多张图片合成一个 PDF</p>
+                    <input type="file" name="files" accept="image/*" multiple required data-placeholder="选择多张图片">
+                    <div class="actions">
+                        <button type="submit">转换并下载 PDF</button>
+                        <button type="reset" class="button-secondary">重置</button>
+                    </div>
+                </form>
+
+                <form class="panel" action="/convert/image-format" method="post" enctype="multipart/form-data">
+                    <h2>图片格式转换</h2>
+                    <p>JPG / PNG / WEBP 互转</p>
+                    <input type="file" name="file" accept="image/*" required data-placeholder="选择图片文件">
+                    <select name="target_format">
+                        <option value="jpg">输出 JPG</option>
+                        <option value="png" selected>输出 PNG</option>
+                        <option value="webp">输出 WEBP</option>
+                    </select>
+                    <div class="actions">
+                        <button type="submit">转换并下载</button>
+                        <button type="reset" class="button-secondary">重置</button>
+                    </div>
+                </form>
+
+                <form class="panel" action="/convert/image-compress" method="post" enctype="multipart/form-data">
+                    <h2>图片压缩</h2>
+                    <p>质量越低体积越小</p>
+                    <input type="file" name="file" accept="image/*" required data-placeholder="选择图片文件">
+                    <input type="number" name="quality" min="20" max="95" value="75" placeholder="质量 20-95">
+                    <div class="actions">
+                        <button type="submit">压缩并下载</button>
+                        <button type="reset" class="button-secondary">重置</button>
+                    </div>
+                </form>
+
+                <form class="panel" action="/convert/extract-text" method="post" enctype="multipart/form-data">
+                    <h2>文本提取</h2>
+                    <p>PDF / Word 提取为 TXT</p>
+                    <input type="file" name="file" accept=".pdf,.docx" required data-placeholder="选择 .pdf 或 .docx">
+                    <div class="actions">
+                        <button type="submit">提取并下载 TXT</button>
+                        <button type="reset" class="button-secondary">重置</button>
+                    </div>
+                </form>
+
+                <form class="panel" action="/convert/ocr" method="post" enctype="multipart/form-data">
+                    <h2>OCR 识别</h2>
+                    <p>图片/PDF 转可编辑文字（TXT）</p>
+                    <input type="file" name="file" accept=".pdf,image/*" required data-placeholder="选择图片或 PDF">
+                    <select name="lang">
+                        <option value="eng" selected>英文（eng）</option>
+                        <option value="chi_sim">中文简体（chi_sim）</option>
+                        <option value="eng+chi_sim">中英混合（eng+chi_sim）</option>
+                    </select>
+                    <div class="actions">
+                        <button type="submit">识别并下载 TXT</button>
+                        <button type="reset" class="button-secondary">重置</button>
+                    </div>
+                </form>
+            </div>
+            </div>
+        </section>
+
+        <div class="empty-state" id="empty-state" style="display:none;">没有匹配到功能，换个关键词试试。</div>
+
+        </div>
+    </section>
+</main>
+<div class="floating-nav" id="floating-nav">
+    <button type="button" class="floating-main-btn" id="floating-main-btn">快捷入口</button>
+    <div class="floating-menu" id="floating-menu">
+        <button type="button" class="floating-top-btn" id="floating-top-btn">回到顶部</button>
+        <div class="floating-links" id="floating-links"></div>
+    </div>
+</div>
+
+<script>
+    const batchAction = document.getElementById("batch-action");
+    const batchLevel = document.getElementById("batch-level");
+    const searchInput = document.getElementById("panel-search");
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const sections = document.querySelectorAll(".section-block[data-tab]");
+    const emptyState = document.getElementById("empty-state");
+    const favoritesBox = document.getElementById("favorites-box");
+    const favoritesList = document.getElementById("favorites-list");
+    const recentActionsList = document.getElementById("recent-actions-list");
+    const recommendedActionsList = document.getElementById("recommended-actions-list");
+    const overviewList = document.getElementById("overview-list");
+    const overviewCount = document.getElementById("overview-count");
+    const floatingNav = document.getElementById("floating-nav");
+    const floatingMainBtn = document.getElementById("floating-main-btn");
+    const floatingMenu = document.getElementById("floating-menu");
+    const floatingLinks = document.getElementById("floating-links");
+    const floatingTopBtn = document.getElementById("floating-top-btn");
+    const cardScroll = document.getElementById("card-scroll");
+    const topToolbar = document.querySelector(".top-toolbar");
+    const historyData = {{ (history or []) | tojson }};
+    const FAVORITE_KEY = "word_pdf_tool_favorites_v1";
+    const OPERATION_ACTION_MAP = {
+        "Word 转 PDF": "/convert/word-to-pdf",
+        "PDF 转 Word": "/convert/pdf-to-word",
+        "PDF 合并": "/convert/pdf-merge",
+        "PDF 拆分": "/convert/pdf-split",
+        "PDF 压缩": "/convert/pdf-compress",
+        "PDF 水印": "/convert/pdf-watermark",
+        "PDF 页面处理": "/convert/pdf-pages",
+        "PDF 加密": "/convert/pdf-encrypt",
+        "PDF 解密": "/convert/pdf-decrypt",
+        "图片转 PDF": "/convert/image-to-pdf",
+        "图片格式转换": "/convert/image-format",
+        "图片压缩": "/convert/image-compress",
+        "文本提取": "/convert/extract-text",
+        "OCR 识别": "/convert/ocr",
+        "批量处理": "/convert/batch",
+    };
+    const DEFAULT_RECOMMENDED_ACTIONS = [
+        "/convert/word-to-pdf",
+        "/convert/pdf-to-word",
+        "/convert/pdf-compress",
+        "/convert/pdf-merge",
+        "/convert/ocr",
+    ];
+    const SEARCH_ALIAS_BY_ACTION = {
+        "/convert/word-to-pdf": "word doc docx 文档 转pdf 生成pdf",
+        "/convert/pdf-to-word": "pdf 转word doc docx 导出word",
+        "/convert/pdf-merge": "pdf 合并 merge 拼接 合成",
+        "/convert/pdf-split": "pdf 拆分 split 分割 拆页",
+        "/convert/pdf-compress": "pdf 压缩 compress 瘦身 变小",
+        "/convert/batch": "批量 batch 多文件 批处理 zip",
+        "/convert/pdf-watermark": "pdf 水印 watermark 文字水印 图片水印",
+        "/convert/pdf-pages": "pdf 页面 旋转 删除 提取 重排",
+        "/convert/pdf-encrypt": "pdf 加密 encrypt 密码 保护",
+        "/convert/pdf-decrypt": "pdf 解密 decrypt 去密码 取消密码",
+        "/convert/image-to-pdf": "图片 转pdf jpg png webp 合成pdf",
+        "/convert/image-format": "图片 格式 转换 jpg png webp jpeg",
+        "/convert/image-compress": "图片 压缩 quality 体积 变小",
+        "/convert/extract-text": "文本 提取 text txt 抽取 文本导出",
+        "/convert/ocr": "ocr 识别 optical character recognition 图片识字 文字识别",
+    };
+
+    let activeTab = "basic";
+    let panelMap = new Map();
+    let actionToPanelId = new Map();
+    let focusTailSpaceExpireAt = 0;
+
+    function panelTypeLabel(tab) {
+        if (tab === "basic") return "常用";
+        if (tab === "pdf") return "PDF";
+        if (tab === "image") return "图片/OCR";
+        return "全部";
+    }
+
+    function getAnchorOffset() {
+        if (!cardScroll) return 24;
+        const containerRect = cardScroll.getBoundingClientRect();
+        if (!topToolbar) return 24;
+        const toolbarRect = topToolbar.getBoundingClientRect();
+        const offset = toolbarRect.bottom - containerRect.top + 8;
+        return Math.max(Math.round(offset), 24);
+    }
+
+    function scrollPanelIntoView(panel) {
+        if (!panel) return;
+
+        if (!cardScroll) {
+            panel.scrollIntoView({ behavior: "smooth", block: "start" });
+            return;
+        }
+
+        const containerRect = cardScroll.getBoundingClientRect();
+        const panelRect = panel.getBoundingClientRect();
+        const safeTop = containerRect.top + getAnchorOffset();
+        const delta = panelRect.top - safeTop;
+        if (Math.abs(delta) < 2) {
+            return;
+        }
+        cardScroll.scrollBy({ top: delta, behavior: "smooth" });
+    }
+
+    function syncScrollPadding() {
+        if (!cardScroll) return;
+        const anchorOffset = getAnchorOffset();
+        const isMobile = window.matchMedia("(max-width: 980px)").matches;
+        const baseTailSpace = isMobile ? 18 : 24;
+        const focusTailSpace = Math.max(Math.round(cardScroll.clientHeight - anchorOffset + 120), 260);
+        const useFocusTail = Date.now() < focusTailSpaceExpireAt;
+        const tailSpace = useFocusTail ? focusTailSpace : baseTailSpace;
+        cardScroll.style.setProperty("--anchor-offset", anchorOffset + "px");
+        cardScroll.style.setProperty("--tail-space", tailSpace + "px");
+    }
+
+    function enableFocusTailSpace(duration = 900) {
+        focusTailSpaceExpireAt = Date.now() + duration;
+        syncScrollPadding();
+        window.setTimeout(() => {
+            if (Date.now() >= focusTailSpaceExpireAt) {
+                syncScrollPadding();
+            }
+        }, duration + 80);
+    }
+
+    function setSectionExpanded(section, expanded, persist = true) {
+        const body = section.querySelector(".section-body");
+        const toggle = section.querySelector("[data-section-toggle]");
+        if (persist) {
+            section.dataset.expanded = expanded ? "1" : "0";
+        }
+        if (toggle) {
+            toggle.classList.toggle("is-expanded", expanded);
+            toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+        }
+        if (body) {
+            body.style.display = expanded ? "" : "none";
+        }
+    }
+
+    function initSectionAccordion() {
+        sections.forEach((section) => {
+            const isDefaultExpand = section.dataset.tab === "basic";
+            setSectionExpanded(section, isDefaultExpand, true);
+
+            const toggle = section.querySelector("[data-section-toggle]");
+            if (!toggle) return;
+            toggle.addEventListener("click", () => {
+                const expanded = section.dataset.expanded === "1";
+                setSectionExpanded(section, !expanded, true);
+            });
+        });
+    }
+
+    function closeFloatingMenu() {
+        if (!floatingMenu || !floatingMainBtn) return;
+        floatingMenu.classList.remove("is-open");
+        floatingMainBtn.classList.remove("is-open");
+    }
+
+    function openFloatingMenu() {
+        if (!floatingMenu || !floatingMainBtn) return;
+        floatingMenu.classList.add("is-open");
+        floatingMainBtn.classList.add("is-open");
+    }
+
+    function toggleFloatingMenu() {
+        if (!floatingMenu || !floatingMainBtn) return;
+        if (floatingMenu.classList.contains("is-open")) {
+            closeFloatingMenu();
+        } else {
+            openFloatingMenu();
+        }
+    }
+
+    function syncTopButtonVisibility() {
+        if (!floatingTopBtn) return;
+        const scrollTop = cardScroll ? cardScroll.scrollTop : window.scrollY;
+        floatingTopBtn.style.display = scrollTop > 240 ? "" : "none";
+    }
+
+    function focusPanel(panelId) {
+        const meta = panelMap.get(panelId);
+        if (!meta) return;
+
+        enableFocusTailSpace();
+        searchInput.value = "";
+        const targetSection = meta.panel.closest(".section-block");
+        if (targetSection) {
+            setSectionExpanded(targetSection, true, true);
+        }
+        if (activeTab !== meta.tab) {
+            setTab(meta.tab);
+        } else {
+            applyPanelFilter();
+        }
+
+        window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(() => {
+                scrollPanelIntoView(meta.panel);
+                setTimeout(() => {
+                    // 第二次校准，避免在折叠展开和布局回流后出现偏移
+                    scrollPanelIntoView(meta.panel);
+                    meta.panel.classList.add("panel-highlight");
+                    setTimeout(() => meta.panel.classList.remove("panel-highlight"), 1100);
+                }, 180);
+            });
+        });
+        closeFloatingMenu();
+    }
+
+    function focusPanelByAction(action) {
+        const panelId = actionToPanelId.get(action);
+        if (!panelId) return;
+        focusPanel(panelId);
+    }
+
+    function createQuickChip(label, action, kind = "推荐") {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "quick-chip";
+        btn.innerHTML =
+            '<span class="quick-chip-name">' + label + '</span>' +
+            '<span class="quick-chip-tag">' + kind + '</span>';
+        btn.addEventListener("click", () => focusPanelByAction(action));
+        return btn;
+    }
+
+    function toggleBatchLevel() {
+        batchLevel.style.display = batchAction.value === "pdf_compress" ? "block" : "none";
+    }
+
+    function updateDropzoneText(input, zone) {
+        const desc = zone.querySelector(".dropzone-desc");
+        const placeholder = input.dataset.placeholder || "点击选择文件或拖拽到这里";
+        const files = input.files;
+
+        if (!files || files.length === 0) {
+            desc.textContent = placeholder;
+            return;
+        }
+
+        if (files.length === 1) {
+            desc.textContent = "已选择：" + files[0].name;
+            return;
+        }
+
+        desc.textContent = "已选择 " + files.length + " 个文件";
+    }
+
+    function parseAcceptExts(accept) {
+        if (!accept) return null; // null 表示不限制
+        const parts = accept.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+        const exts = new Set();
+        parts.forEach((part) => {
+            if (part.startsWith(".")) {
+                exts.add(part);
+            } else if (part === "image/*") {
+                // 常见图片扩展名
+                [".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".tiff", ".svg"].forEach((e) => exts.add(e));
+            }
+            // 其他 MIME type（如 application/pdf）忽略，由服务端校验
+        });
+        return exts.size > 0 ? exts : null;
+    }
+
+    function setInputFiles(input, fileList) {
+        if (!fileList || fileList.length === 0) {
+            return;
+        }
+
+        // 拖拽时按 input.accept 过滤文件类型，与点击选择行为保持一致
+        const allowedExts = parseAcceptExts(input.accept);
+        let filtered = Array.from(fileList);
+        if (allowedExts) {
+            const rejected = [];
+            filtered = filtered.filter((f) => {
+                const ext = "." + f.name.split(".").pop().toLowerCase();
+                if (allowedExts.has(ext)) return true;
+                rejected.push(f.name);
+                return false;
+            });
+            if (rejected.length > 0) {
+                alert(`以下文件格式不支持，已忽略：\n${rejected.join("\n")}`);
+            }
+            if (filtered.length === 0) return;
+        }
+
+        try {
+            const transfer = new DataTransfer();
+            if (input.multiple) {
+                filtered.forEach((f) => transfer.items.add(f));
+            } else {
+                transfer.items.add(filtered[0]);
+            }
+            input.files = transfer.files;
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+        } catch (e) {
+            console.warn("当前浏览器不支持拖拽写入文件输入框", e);
+        }
+    }
+
+    function initDropzones() {
+        const fileInputs = document.querySelectorAll('input[type="file"]');
+
+        fileInputs.forEach((input, idx) => {
+            if (!input.id) {
+                input.id = "file-input-" + idx;
+            }
+
+            input.classList.add("file-input-native");
+
+            const zone = document.createElement("label");
+            zone.className = "dropzone";
+            zone.setAttribute("for", input.id);
+            zone.innerHTML = '<span class="dropzone-title">拖拽上传</span><span class="dropzone-desc"></span>';
+
+            input.parentNode.insertBefore(zone, input);
+            updateDropzoneText(input, zone);
+
+            input.addEventListener("change", () => updateDropzoneText(input, zone));
+
+            ["dragenter", "dragover"].forEach((eventName) => {
+                zone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    zone.classList.add("is-dragover");
+                });
+            });
+
+            ["dragleave", "dragend", "drop"].forEach((eventName) => {
+                zone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    zone.classList.remove("is-dragover");
+                });
+            });
+
+            zone.addEventListener("drop", (e) => {
+                const dropped = e.dataTransfer ? e.dataTransfer.files : null;
+                setInputFiles(input, dropped);
+            });
+
+            const form = input.closest("form");
+            if (form) {
+                form.addEventListener("reset", () => {
+                    setTimeout(() => updateDropzoneText(input, zone), 0);
+                });
+            }
+        });
+    }
+
+    function loadFavorites() {
+        try {
+            const raw = localStorage.getItem(FAVORITE_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveFavorites(favorites) {
+        const unique = Array.from(new Set(favorites)).slice(0, 3);
+        localStorage.setItem(FAVORITE_KEY, JSON.stringify(unique));
+        return unique;
+    }
+
+    function buildPanelMap() {
+        panelMap = new Map();
+        actionToPanelId = new Map();
+        const panels = document.querySelectorAll(".section-block .panel");
+        panels.forEach((panel, idx) => {
+            const action = panel.getAttribute("action") || ("panel_" + idx);
+            const actionKey = action.replace(/[^\w]+/g, "_");
+            const panelId = panel.dataset.panelId || (actionKey + "_" + idx);
+            panel.dataset.panelId = panelId;
+
+            const tab = panel.closest(".section-block")?.dataset.tab || "basic";
+            const title = panel.querySelector("h2")?.innerText.trim() || "未命名功能";
+            const desc = panel.querySelector("p")?.innerText.trim() || "";
+
+            panelMap.set(panelId, { panel, tab, title, desc, action, order: idx });
+            if (action && action.startsWith("/convert/")) {
+                actionToPanelId.set(action, panelId);
+            }
+        });
+    }
+
+    function renderOverviewBar() {
+        if (!overviewList) return;
+        overviewList.innerHTML = "";
+
+        const entries = Array.from(panelMap.entries()).sort((a, b) => a[1].order - b[1].order);
+        if (overviewCount) {
+            overviewCount.textContent = "共 " + entries.length + " 个功能";
+        }
+
+        entries.forEach(([panelId, meta]) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "overview-item";
+            btn.dataset.navPanel = panelId;
+            btn.title = meta.title + "（" + panelTypeLabel(meta.tab) + "）";
+            btn.textContent = meta.title;
+            btn.addEventListener("click", () => focusPanel(panelId));
+            overviewList.appendChild(btn);
+        });
+    }
+
+    function renderFloatingLinks() {
+        if (!floatingLinks) return;
+        floatingLinks.innerHTML = "";
+
+        const entries = Array.from(panelMap.entries()).sort((a, b) => a[1].order - b[1].order);
+        entries.forEach(([panelId, meta]) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "floating-link";
+            btn.dataset.navPanel = panelId;
+            btn.innerHTML =
+                '<span class="floating-link-title">' + meta.title + '</span>' +
+                '<span class="floating-link-tag">' + panelTypeLabel(meta.tab) + '</span>';
+            btn.addEventListener("click", () => focusPanel(panelId));
+            floatingLinks.appendChild(btn);
+        });
+    }
+
+    function renderQuickStart() {
+        if (!recentActionsList || !recommendedActionsList) return;
+        recentActionsList.innerHTML = "";
+        recommendedActionsList.innerHTML = "";
+
+        const historyOps = Array.isArray(historyData) ? historyData : [];
+        const recentActions = [];
+        historyOps.forEach((item) => {
+            const action = OPERATION_ACTION_MAP[item?.operation || ""];
+            if (!action) return;
+            if (!actionToPanelId.has(action)) return;
+            if (!recentActions.includes(action)) {
+                recentActions.push(action);
+            }
+        });
+
+        recentActions.slice(0, 4).forEach((action) => {
+            const panelId = actionToPanelId.get(action);
+            const title = panelMap.get(panelId)?.title || "未命名功能";
+            recentActionsList.appendChild(createQuickChip(title, action, "最近"));
+        });
+
+        if (recentActionsList.children.length === 0) {
+            const empty = document.createElement("span");
+            empty.className = "quick-chip-empty";
+            empty.textContent = "还没有使用记录，先试试推荐功能。";
+            recentActionsList.appendChild(empty);
+        }
+
+        DEFAULT_RECOMMENDED_ACTIONS.forEach((action) => {
+            if (!actionToPanelId.has(action)) return;
+            const panelId = actionToPanelId.get(action);
+            const title = panelMap.get(panelId)?.title || "未命名功能";
+            recommendedActionsList.appendChild(createQuickChip(title, action, "推荐"));
+        });
+    }
+
+    function ensureFavoriteButtons() {
+        panelMap.forEach((meta, panelId) => {
+            if (meta.panel.querySelector(".favorite-toggle")) {
+                return;
+            }
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "favorite-toggle";
+            btn.dataset.panelId = panelId;
+            btn.title = "收藏到我的常用";
+            btn.textContent = "☆ 收藏";
+            btn.addEventListener("click", () => toggleFavorite(panelId));
+            meta.panel.appendChild(btn);
+        });
+    }
+
+    function toggleFavorite(panelId) {
+        let favorites = loadFavorites();
+        const idx = favorites.indexOf(panelId);
+        if (idx >= 0) {
+            favorites.splice(idx, 1);
+        } else {
+            favorites.unshift(panelId);
+        }
+        saveFavorites(favorites);
+        renderFavorites();
+    }
+
+    function renderFavorites() {
+        let favorites = loadFavorites().filter((id) => panelMap.has(id));
+        favorites = saveFavorites(favorites);
+
+        document.querySelectorAll(".favorite-toggle").forEach((btn) => {
+            const on = favorites.includes(btn.dataset.panelId);
+            btn.classList.toggle("is-on", on);
+            btn.textContent = on ? "★ 已收藏" : "☆ 收藏";
+        });
+
+        favoritesList.innerHTML = "";
+        if (favorites.length === 0) {
+            favoritesBox.style.display = "none";
+            return;
+        }
+
+        favoritesBox.style.display = "";
+        favorites.forEach((id) => {
+            const meta = panelMap.get(id);
+            if (!meta) return;
+
+            const item = document.createElement("div");
+            item.className = "favorite-item";
+
+            const openBtn = document.createElement("button");
+            openBtn.type = "button";
+            openBtn.className = "favorite-open";
+            openBtn.textContent = meta.title;
+            openBtn.addEventListener("click", () => focusPanel(id));
+
+            const removeBtn = document.createElement("button");
+            removeBtn.type = "button";
+            removeBtn.className = "favorite-remove";
+            removeBtn.textContent = "移除";
+            removeBtn.addEventListener("click", () => toggleFavorite(id));
+
+            item.appendChild(openBtn);
+            item.appendChild(removeBtn);
+            favoritesList.appendChild(item);
+        });
+    }
+
+    function setTab(tab) {
+        activeTab = tab;
+        tabButtons.forEach((btn) => {
+            btn.classList.toggle("is-active", btn.dataset.tabTarget === tab);
+        });
+        if (tab !== "all") {
+            const targetSection = document.querySelector('.section-block[data-tab="' + tab + '"]');
+            if (targetSection) {
+                setSectionExpanded(targetSection, true, true);
+            }
+        }
+        applyPanelFilter();
+    }
+
+    function normalizeSearchText(value) {
+        return String(value || "")
+            .normalize("NFKC")
+            .toLowerCase()
+            .trim()
+            .replace(/\s+/g, " ");
+    }
+
+    function compactSearchText(value) {
+        return normalizeSearchText(value).replace(/[\s\-_/,.，。；;：:()（）【】\[\]{}]+/g, "");
+    }
+
+    function isSubsequenceMatch(text, keyword) {
+        if (!keyword) return true;
+        let idx = 0;
+        for (const ch of text) {
+            if (ch === keyword[idx]) {
+                idx += 1;
+                if (idx >= keyword.length) return true;
+            }
+        }
+        return false;
+    }
+
+    function hasCjkText(value) {
+        // 覆盖标准 CJK（\u4e00-\u9fff）、CJK 扩展A（\u3400-\u4dbf）
+        // 以及日文平假名（\u3040-\u309f）和片假名（\u30a0-\u30bf）
+        return /[\u3040-\u9fff]/.test(String(value || ""));
+    }
+
+    function isAsciiKeyword(value) {
+        return /^[a-z0-9]+$/.test(String(value || ""));
+    }
+
+    function fuzzyPanelMatch(haystack, keyword) {
+        const kwNorm = normalizeSearchText(keyword);
+        if (!kwNorm) return true;
+
+        const textNorm = normalizeSearchText(haystack);
+        if (textNorm.includes(kwNorm)) return true;
+
+        const kwCompact = compactSearchText(kwNorm);
+        const textCompact = compactSearchText(textNorm);
+        if (kwCompact && textCompact.includes(kwCompact)) return true;
+
+        // 英文关键词优先按“完整词”匹配，避免跨词/跨字段误命中
+        if (isAsciiKeyword(kwCompact)) {
+            const textWords = textNorm.split(/[^a-z0-9]+/).filter(Boolean);
+            if (textWords.includes(kwCompact)) return true;
+        }
+
+        const tokens = kwNorm.split(/[\s,，、/|]+/).filter(Boolean);
+        if (tokens.length > 1) {
+            const allTokenHit = tokens.every((token) => {
+                const tokenCompact = compactSearchText(token);
+                return textNorm.includes(token) || (tokenCompact && textCompact.includes(tokenCompact));
+            });
+            if (allTokenHit) return true;
+        }
+
+        // 仅对中文关键词开启“顺序模糊”，避免英文（如 OCR）误命中 Word 等无关功能
+        if (hasCjkText(kwCompact) && kwCompact.length >= 2 && isSubsequenceMatch(textCompact, kwCompact)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    function panelText(panel) {
+        // 使用 textContent 避免 display:none 时 innerText 为空造成的索引丢失
+        const action = panel.getAttribute("action") || "";
+        const actionTokens = action.replace(/[^\w]+/g, " ");
+        const aliasTokens = SEARCH_ALIAS_BY_ACTION[action] || "";
+        return normalizeSearchText((panel.textContent || "") + " " + actionTokens + " " + aliasTokens);
+    }
+
+    function refreshQuickNavState() {
+        panelMap.forEach((meta, panelId) => {
+            const visible = meta.panel.style.display !== "none";
+            document.querySelectorAll('[data-nav-panel="' + panelId + '"]').forEach((btn) => {
+                btn.classList.toggle("is-dim", !visible);
+            });
+        });
+    }
+
+    function applyPanelFilter() {
+        const keyword = normalizeSearchText(searchInput.value || "");
+        const hasKeyword = Boolean(keyword);
+        let visibleCount = 0;
+
+        sections.forEach((section) => {
+            // 搜索时跨分类全局匹配，避免用户还要先切换到对应分类
+            const inTab = hasKeyword || activeTab === "all" || section.dataset.tab === activeTab;
+            let sectionHasVisible = false;
+            let sectionVisibleCount = 0;
+            let sectionTotalCount = 0;
+
+            section.querySelectorAll(".panel").forEach((panel) => {
+                sectionTotalCount += 1;
+                const match = !hasKeyword || fuzzyPanelMatch(panelText(panel), keyword);
+                const show = inTab && match;
+                panel.style.display = show ? "" : "none";
+                if (show) {
+                    sectionHasVisible = true;
+                    sectionVisibleCount += 1;
+                    visibleCount += 1;
+                }
+            });
+
+            section.style.display = sectionHasVisible ? "" : "none";
+
+            const countNode = section.querySelector("[data-section-count]");
+            if (countNode) {
+                countNode.textContent = keyword
+                    ? sectionVisibleCount + " / " + sectionTotalCount + " 个功能"
+                    : sectionTotalCount + " 个功能";
+            }
+
+            const shouldExpand = keyword
+                ? sectionHasVisible
+                : (section.dataset.expanded === "1");
+            setSectionExpanded(section, shouldExpand, false);
+        });
+
+        emptyState.style.display = visibleCount === 0 ? "block" : "none";
+        refreshQuickNavState();
+        syncScrollPadding();
+    }
+
+    function initFloatingNav() {
+        if (!floatingNav || !floatingMainBtn || !floatingMenu) return;
+
+        floatingMainBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            toggleFloatingMenu();
+        });
+
+        if (floatingTopBtn) {
+            floatingTopBtn.addEventListener("click", () => {
+                if (cardScroll) {
+                    cardScroll.scrollTo({ top: 0, behavior: "smooth" });
+                } else {
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                }
+                closeFloatingMenu();
+            });
+        }
+
+        document.addEventListener("click", (e) => {
+            if (!floatingNav.contains(e.target)) {
+                closeFloatingMenu();
+            }
+        });
+
+        window.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                closeFloatingMenu();
+            }
+        });
+
+        if (cardScroll) {
+            cardScroll.addEventListener("scroll", syncTopButtonVisibility, { passive: true });
+        } else {
+            window.addEventListener("scroll", syncTopButtonVisibility, { passive: true });
+        }
+        syncTopButtonVisibility();
+    }
+
+    // UI1：表单提交加载态，禁用提交按钮防止重复提交
+    function initFormLoadingState() {
+        document.querySelectorAll("form.panel").forEach((form) => {
+            form.addEventListener("submit", (e) => {
+                const submitBtn = form.querySelector('button[type="submit"]');
+                if (!submitBtn || submitBtn.disabled) return;
+
+                // 延迟一帧后禁用，确保表单数据已被浏览器收集
+                requestAnimationFrame(() => {
+                    submitBtn.dataset.originalText = submitBtn.textContent;
+                    submitBtn.textContent = "处理中...";
+                    submitBtn.disabled = true;
+                    submitBtn.classList.add("is-loading");
+                });
+            });
+
+            // 页面重新获焦时（如用户按后退）恢复按钮状态
+            window.addEventListener("pageshow", () => {
+                const submitBtn = form.querySelector('button[type="submit"]');
+                if (!submitBtn) return;
+                if (submitBtn.dataset.originalText) {
+                    submitBtn.textContent = submitBtn.dataset.originalText;
+                    delete submitBtn.dataset.originalText;
+                }
+                submitBtn.disabled = false;
+                submitBtn.classList.remove("is-loading");
+            });
+
+            // 表单重置时恢复按钮
+            form.addEventListener("reset", () => {
+                const submitBtn = form.querySelector('button[type="submit"]');
+                if (!submitBtn) return;
+                if (submitBtn.dataset.originalText) {
+                    submitBtn.textContent = submitBtn.dataset.originalText;
+                    delete submitBtn.dataset.originalText;
+                }
+                submitBtn.disabled = false;
+                submitBtn.classList.remove("is-loading");
+            });
+        });
+    }
+
+    batchAction.addEventListener("change", toggleBatchLevel);
+    tabButtons.forEach((btn) => {
+        btn.addEventListener("click", () => setTab(btn.dataset.tabTarget));
+    });
+    searchInput.addEventListener("input", applyPanelFilter);
+
+    toggleBatchLevel();
+    initDropzones();
+    buildPanelMap();
+    initSectionAccordion();
+    ensureFavoriteButtons();
+    renderQuickStart();
+    renderOverviewBar();
+    renderFloatingLinks();
+    initFloatingNav();
+    syncScrollPadding();
+    window.addEventListener("resize", syncScrollPadding);
+    renderFavorites();
+    applyPanelFilter();
+    initFormLoadingState();
+</script>
+</body>
+</html>

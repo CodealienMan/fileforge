@@ -1,0 +1,20 @@
+services:
+  fileforge:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: fileforge:latest
+    container_name: fileforge
+    restart: unless-stopped
+    ports:
+      - "8088:8088"
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - CLEANUP_UPLOAD_MAX_AGE_HOURS=${CLEANUP_UPLOAD_MAX_AGE_HOURS:-2}
+      - CLEANUP_OUTPUT_MAX_AGE_HOURS=${CLEANUP_OUTPUT_MAX_AGE_HOURS:-24}
+      - CLEANUP_UPLOAD_KEEP_LATEST=${CLEANUP_UPLOAD_KEEP_LATEST:-5}
+      - CLEANUP_OUTPUT_KEEP_LATEST=${CLEANUP_OUTPUT_KEEP_LATEST:-30}
+      - CLEANUP_INTERVAL_SECONDS=${CLEANUP_INTERVAL_SECONDS:-120}
+    volumes:
+      - ./uploads:/app/uploads
+      - ./outputs:/app/outputs
